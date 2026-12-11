@@ -2216,6 +2216,33 @@ class test_ConnectionStep:
         assert '**' in broker['alternates'][0]
         assert '**' in broker['alternates'][1]
 
+    def test_info_censors_password_in_hostname(self):
+        """info() censors a broker URL kept in hostname (MongoDB transport).
+
+        The MongoDB transport keeps the whole broker URL in hostname, so
+        dropping the top-level password alone still leaked it (#11243).
+        """
+        step, c = self._get_step_and_consumer()
+        c.connection = Mock(name='conn')
+        c.connection.info.return_value = {
+            'transport': 'mongodb',
+            'hostname': 'mongodb://celery:s3cret-broker-pw@127.0.0.1:27018/celerybroker',
+            'password': 's3cret-broker-pw',
+        }
+
+        stats = step.info(c)
+        assert 's3cret-broker-pw' not in stats['broker']['hostname']
+        assert '**' in stats['broker']['hostname']
+
+    def test_info_keeps_plain_hostname(self):
+        """info() leaves a hostname that is not a URL unchanged."""
+        step, c = self._get_step_and_consumer()
+        c.connection = Mock(name='conn')
+        c.connection.info.return_value = {'hostname': 'localhost'}
+
+        stats = step.info(c)
+        assert stats['broker']['hostname'] == 'localhost'
+
     def test_info_censors_alternates_string(self):
         """info() censors alternates when represented as a single URL."""
         step, c = self._get_step_and_consumer()

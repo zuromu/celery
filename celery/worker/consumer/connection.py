@@ -45,6 +45,10 @@ class Connection(bootsteps.StartStopStep):
         if c.connection:
             params = c.connection.info()
             params.pop('password', None)  # don't send password.
+            # Some transports keep the whole broker URL in hostname,
+            # password included, so censor it there too.
+            if 'hostname' in params:
+                params['hostname'] = maybe_sanitize_url(params['hostname'])
             alternates = params.get('alternates')
             if isinstance(alternates, str):
                 params['alternates'] = maybe_sanitize_url(alternates)
