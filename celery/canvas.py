@@ -1103,6 +1103,18 @@ def _prepare_chain_from_options(options, tasks, use_link):
 @Signature.register_type(name='chain')
 class _chain(Signature):
     tasks = getitem_property('kwargs.tasks', 'Tasks in chain.')
+    # The id of the last prepared task.  It is kept off ``options`` on
+    # purpose: a chain inherits the id so it can be read after applying,
+    # but the next run must not reuse it as the id of its last task.
+    _last_prepared_id = None
+
+    @property
+    def id(self):
+        return self.options.get('task_id') or self._last_prepared_id
+
+    @id.setter
+    def id(self, value):
+        self._last_prepared_id = value
 
     @classmethod
     def from_dict(cls, d, app=None):
@@ -1534,7 +1546,13 @@ class _chain(Signature):
                     node = node.parent
                 prev_res = node
         # Use the last task's actual ID, not the input parameter.
-        self.id = results[0].id if results else last_task_id
+        prepared_id = results[0].id if results else last_task_id
+        self.id = prepared_id
+        if not clone:
+            # Freezing serializes the chain, so it needs the id in its
+            # options.  A run must leave the options untouched, otherwise
+            # the next run of the same chain would reuse the id.
+            self.options['task_id'] = prepared_id
         if clone:
             for task in tasks:
                 _strip_chord_header_links(task)

@@ -1097,6 +1097,13 @@ class test_chain(CanvasCase):
         tasks, _ = c.prepare_steps((), {}, c.tasks, last_task_id=last_task.id)
         assert c.id == last_task.id
 
+    def test_chain_applied_twice_gets_a_new_last_task_id(self):
+        c = self.add.si(1, 1) | self.add.si(2, 2)
+        first = c.apply_async()
+        second = c.apply_async()
+        assert first.id != second.id
+        assert c.id == second.id
+
     def test_group_to_chord(self):
         c = (
             self.add.s(5) |
