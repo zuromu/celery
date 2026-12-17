@@ -735,6 +735,18 @@ class test_crontab_remaining_estimate:
         crontab.nowfun = lambda: now
         return now + crontab.remaining_estimate(now)
 
+    def test_fall_back_second_occurrence(self):
+        # 02:30 happens twice on the fall-back night; in the second occurrence
+        # the next 02:35 is 5 minutes away, not in the past.
+        self.app.conf.timezone = 'Europe/Berlin'
+        now = datetime(2026, 10, 25, 2, 30, tzinfo=self.app.timezone, fold=1)
+        assert now.isoformat() == '2026-10-25T02:30:00+01:00'
+
+        c = self.crontab(minute=35, hour=2)
+        c.nowfun = lambda: now
+
+        assert c.is_due(now) == (False, 300)
+
     def test_next_minute(self):
         next = self.next_occurrence(
             self.crontab(), datetime(2010, 9, 11, 14, 30, 15),

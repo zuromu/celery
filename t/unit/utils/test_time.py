@@ -245,6 +245,15 @@ def test_remaining_across_fall_back():
     assert remaining(start, timedelta(seconds=10), now) == timedelta(0)
 
 
+def test_remaining_with_ffwd_in_an_ambiguous_hour():
+    berlin_tz = ZoneInfo('Europe/Berlin')
+    # Second occurrence (CET) of the repeated hour on the fall-back night.
+    now = datetime(2026, 10, 25, 2, 30, tzinfo=berlin_tz, fold=1)
+    ends_in = ffwd(minute=35, second=0, microsecond=0)
+
+    assert remaining(now, ends_in, now) == timedelta(minutes=5)
+
+
 class test_timezone:
 
     def test_get_timezone_with_zoneinfo(self):
@@ -409,6 +418,17 @@ class test_ffwd:
     def test_radd_with_unknown_gives_NotImplemented(self):
         x = ffwd(year=2012)
         assert x.__radd__(object()) == NotImplemented
+
+    def test_radd_keeps_the_occurrence_in_an_ambiguous_hour(self):
+        berlin = ZoneInfo('Europe/Berlin')
+        # 2026-10-25 02:30 happens twice in Berlin; fold=1 is the CET one.
+        now = datetime(2026, 10, 25, 2, 30, tzinfo=berlin, fold=1)
+        assert now.isoformat() == '2026-10-25T02:30:00+01:00'
+
+        result = now + ffwd(minute=35, second=0, microsecond=0)
+
+        assert result.isoformat() == '2026-10-25T02:35:00+01:00'
+        assert result.utcoffset() == now.utcoffset()
 
 
 class test_utcoffset:

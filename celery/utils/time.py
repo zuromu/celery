@@ -506,8 +506,15 @@ class ffwd:
         ret = other.replace(**dict(dictfilter(self._fields()),
                                    year=year, month=month, day=day))
         if self.weekday is not None:
-            ret += timedelta(days=(7 - ret.weekday() + self.weekday) % 7)
-        return ret + timedelta(days=self.days)
+            days = (7 - ret.weekday() + self.weekday) % 7
+            if days:
+                ret += timedelta(days=days)
+        # Adding a timedelta resets fold to 0, which turns a time in the
+        # second occurrence of a repeated hour into the first one. Only add
+        # when there is a day shift to apply.
+        if self.days:
+            ret += timedelta(days=self.days)
+        return ret
 
     def _fields(self, **extra: Any) -> dict[str, Any]:
         return dictfilter({
