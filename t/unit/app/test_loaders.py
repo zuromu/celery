@@ -117,6 +117,14 @@ class test_LoaderBase:
             ['worker.prefetch_multiplier=(int)7']) == {
                 'worker_prefetch_multiplier': 7}
 
+    def test_cmdline_config_with_non_canonical_option_types(self):
+        assert self.loader.cmdline_config_parser(
+            ['beat.cron_starting_deadline=60']) == {
+                'beat_cron_starting_deadline': 60}
+        assert self.loader.cmdline_config_parser(
+            ['result.compression=gzip']) == {
+                'result_compression': 'gzip'}
+
 
 class test_DefaultLoader:
 
