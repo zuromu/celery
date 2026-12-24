@@ -57,6 +57,9 @@ class DatabaseBackend(BaseBackend):
     # to not bombard the database with queries.
     subpolling_interval = 0.5
 
+    #: If true the backend must implement :meth:`get_many`.
+    supports_native_join = True
+
     task_cls = Task
     taskset_cls = TaskSet
 
@@ -176,6 +179,20 @@ class DatabaseBackend(BaseBackend):
                 ))
                 return tasks and tasks[0]
             raise
+
+    def mget(self, keys):
+        """Fetch multiple tasks by their task_ids in a single query.
+
+        Returns a dict mapping task_id to Task object for all found tasks.
+        """
+        if not keys:
+            return {}
+        session = self.ResultSession()
+        with session_cleanup(session):
+            tasks = session.query(self.task_cls).filter(
+                self.task_cls.task_id.in_(keys)
+            ).all()
+            return {task.task_id: task for task in tasks}
 
     def _store_result(self, task_id, result, state, traceback=None,
                       request=None, **kwargs):
